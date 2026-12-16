@@ -87,8 +87,13 @@ void send_packet (int signal_id)
 	} else if (!opt_listenmode) {
 		if (opt_waitinusec == FALSE)
 			alarm(sending_wait);
-		else
-			setitimer(ITIMER_REAL, &usec_delay, NULL);
+		else {
+			struct itimerval one_shot = usec_delay;
+			/* The handler rearms each send; do not queue periodic alarms. */
+			one_shot.it_interval.tv_sec = 0;
+			one_shot.it_interval.tv_usec = 0;
+			setitimer(ITIMER_REAL, &one_shot, NULL);
+		}
 	}
 	errno = errno_save;
 }
